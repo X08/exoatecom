@@ -40,6 +40,21 @@ nav a:hover {
   text-decoration: underline;
 }
 
+nav a.standalone-link {
+  color: #06c;
+  text-decoration: underline;
+}
+
+nav a.standalone-link:hover {
+  color: #004b99;
+}
+
+.nav-divider {
+  border: 0;
+  border-top: 1px solid #ddd;
+  margin: 14px 0;
+}
+
 main {
   flex: 1;
   padding: 20px;
@@ -68,6 +83,8 @@ iframe {
 <div class="container">
   <nav>
     <strong>X08 Home</strong>
+    <div id="links"></div>
+    <hr id="menu-divider" class="nav-divider" hidden>
     <div id="menu"></div>
   </nav>
 
@@ -85,6 +102,8 @@ fetch("posts.json")
     posts.sort((a, b) => b.file.localeCompare(a.file));
 
     const menu = document.getElementById("menu");
+    const links = document.getElementById("links");
+    const divider = document.getElementById("menu-divider");
     const viewer = document.getElementById("viewer");
 
     function load(file) {
@@ -95,6 +114,8 @@ fetch("posts.json")
       "posts/2026-10-01-hcv.html": "hcv/index.html",
       "posts/2026-11-01-tves.html": "tves/index.html"
     };
+    let hasFullPageLinks = false;
+    let hasBlogPosts = false;
 
     posts.forEach((p, i) => {
       const a = document.createElement("a");
@@ -105,19 +126,24 @@ fetch("posts.json")
       if (fullPageRoute) {
         a.href = fullPageRoute;
         a.target = "_top";
+        a.className = "standalone-link";
+        links.appendChild(a);
+        hasFullPageLinks = true;
       } else {
         a.href = p.file;
         a.onclick = (event) => {
           event.preventDefault();
           load(p.file);
         };
+        menu.appendChild(a);
+        hasBlogPosts = true;
 
-        // auto-load first post
-        if (i === 0) load(p.file);
+        // auto-load the first blog post
+        if (!viewer.src) load(p.file);
       }
-
-      menu.appendChild(a);
     });
+
+    divider.hidden = !(hasFullPageLinks && hasBlogPosts);
   });
 </script>
 
