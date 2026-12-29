@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Underground Tribunal</title>
-<meta name="claude:search" content="An interactive moral dilemma test drawing on Nietzsche, Jung, Dostoevsky, Marx, Kropotkin and Camus. You answer uncomfortable questions, earlier answers return in disguise, and six imagined voices deliver a verdict with your contradictions. It looks like an old printed confession.">
+<meta name="claude:search" content="An interactive moral dilemma test drawing on Nietzsche, Jung, Dostoevsky, Marx, Kropotkin and Camus. You answer uncomfortable questions, earlier answers return in disguise, and six imagined voices deliver a verdict with your contradictions. It looks like an old printed confession, with quiet piano and cello behind it.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap">
 <style>
 :root{--bg:#e6e9e6;--panel:#f3f4f1;--ink:#171b1e;--mute:#56616a;--line:#b9c0bd;--blood:#8b1e2d}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101316;--panel:#181c20;--ink:#e3e1da;--mute:#98a2aa;--line:#333b41;--blood:#e0707c}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#101316;--panel:#181c20;--ink:#e3e1da;--mute:#98a2aa;--line:#333b41;--blood:#e0707c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 Newsreader,Georgia,serif;padding:24px 18px 64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 Newsreader,Georgia,serif;padding:24px 18px 110px}
 main{max-width:640px;margin:0 auto}
 h1,h2,h3{font-family:"IM Fell English",Georgia,serif;font-weight:400;line-height:1.15;text-wrap:balance;margin:0 0 .6em}
 h1{font-size:clamp(2.3rem,9vw,3.6rem)}h2{font-size:1.75rem}h3{font-size:1.3rem;margin-top:2.2em;border-bottom:1px solid var(--line);padding-bottom:.25em}
@@ -31,6 +31,10 @@ button:focus-visible{outline:2px solid var(--blood);outline-offset:2px}
 .scale{display:grid;grid-template-columns:8.5em 1fr;gap:6px 12px;align-items:center;font-size:.95rem}
 .scale span:nth-child(even){height:8px;background:var(--line)}.scale b{display:block;height:100%;background:var(--ink)}
 ol li{margin-bottom:.8em}
+.sound{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:center;gap:14px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);font-size:.92rem}
+.sound button{background:none;border:1px solid var(--line);padding:5px 14px;min-width:6.5em}
+.sound input{width:min(180px,40vw);accent-color:var(--blood)}
+.sound[hidden],.sound [hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -39,6 +43,13 @@ ol li{margin-bottom:.8em}
 <h1>The Underground Tribunal</h1>
 <p>Twenty or so questions about what you would do. There are no correct answers. Some of them will come back wearing different clothes.</p>
 </main>
+<audio id="music" src="music.mp3" loop preload="auto"></audio>
+<div class="sound" id="sound">
+<button type="button" id="mute" aria-pressed="false">Mute</button>
+<label for="vol">Volume</label>
+<input type="range" id="vol" min="0" max="100" step="1" value="60">
+<output id="volout" for="vol">60%</output>
+</div>
 <script>
 "use strict";
 const o=(t,s,id)=>({t,s:s||{},id});
@@ -313,6 +324,27 @@ function verdict(){
 function start(data){if(data&&data.a)S=data;render()}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+</script>
+<script>
+"use strict";
+(()=>{
+ const $=id=>document.getElementById(id),music=$("music"),mute=$("mute"),vol=$("vol"),out=$("volout"),K="underground-tribunal-sound";
+ let pref={vol:60,muted:false};
+ try{Object.assign(pref,JSON.parse(localStorage.getItem(K)))}catch(e){}
+ const keep=()=>{try{localStorage.setItem(K,JSON.stringify(pref))}catch(e){}};
+ const apply=()=>{music.volume=pref.vol/100;music.muted=pref.muted;vol.value=pref.vol;out.textContent=pref.vol+"%";mute.textContent=pref.muted?"Unmute":"Mute";mute.setAttribute("aria-pressed",String(pref.muted))};
+ // Some phones ignore page volume; leave only the mute button there.
+ music.volume=0.5;
+ if(music.volume!==0.5)[vol,out,document.querySelector('label[for="vol"]')].forEach(e=>e.hidden=true);
+ apply();
+ mute.onclick=()=>{pref.muted=!pref.muted;apply();keep()};
+ vol.oninput=()=>{pref.vol=+vol.value;pref.muted=false;apply();keep()};
+ // Browsers only allow sound after the visitor has interacted.
+ const play=()=>{if(music.paused&&!pref.muted)music.play().catch(()=>{})};
+ document.addEventListener("click",play);
+ document.addEventListener("keyup",play);
+ music.onerror=()=>{$("sound").hidden=true};
+})();
 </script>
 </body>
 </html>
