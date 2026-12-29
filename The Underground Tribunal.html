@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Underground Tribunal</title>
+<meta name="claude:search" content="An interactive moral dilemma test drawing on Nietzsche, Jung, Dostoevsky, Marx, Kropotkin and Camus. You answer uncomfortable questions, earlier answers return in disguise, and six imagined voices deliver a verdict with your contradictions. It looks like an old printed confession.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap">
+<style>
+:root{--bg:#e6e9e6;--panel:#f3f4f1;--ink:#171b1e;--mute:#56616a;--line:#b9c0bd;--blood:#8b1e2d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101316;--panel:#181c20;--ink:#e3e1da;--mute:#98a2aa;--line:#333b41;--blood:#e0707c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101316;--panel:#181c20;--ink:#e3e1da;--mute:#98a2aa;--line:#333b41;--blood:#e0707c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 Newsreader,Georgia,serif;padding:24px 18px 64px}
+main{max-width:640px;margin:0 auto}
+h1,h2,h3{font-family:"IM Fell English",Georgia,serif;font-weight:400;line-height:1.15;text-wrap:balance;margin:0 0 .6em}
+h1{font-size:clamp(2.3rem,9vw,3.6rem)}h2{font-size:1.75rem}h3{font-size:1.3rem;margin-top:2.2em;border-bottom:1px solid var(--line);padding-bottom:.25em}
+p{margin:0 0 1em}.mute{color:var(--mute);font-size:.92rem}.blood{color:var(--blood)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--blood);outline-offset:2px}
+.opt{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);padding:12px 16px;margin:0 0 10px}
+.opt:hover{border-left-color:var(--mute)}
+.opt[aria-pressed="true"]{border-color:var(--blood);border-left-color:var(--blood)}
+.go{background:var(--ink);color:var(--bg);border:0;padding:11px 24px;margin-top:8px}
+.go:disabled{opacity:.3;cursor:default}
+.ghost{background:none;border:1px solid var(--line);padding:10px 18px;margin:8px 0 0 8px}
+.marks{display:flex;gap:4px;margin-bottom:30px}.marks i{flex:1;height:3px;background:var(--line)}.marks i.done{background:var(--blood)}
+.who{font-style:italic;font-family:"IM Fell English",Georgia,serif;color:var(--blood)}
+.bar{height:6px;background:var(--line);margin-bottom:18px}.bar b{display:block;height:100%;background:var(--blood)}
+.voice{border-left:2px solid var(--blood);padding-left:16px;margin-bottom:22px}
+.scale{display:grid;grid-template-columns:8.5em 1fr;gap:6px 12px;align-items:center;font-size:.95rem}
+.scale span:nth-child(even){height:8px;background:var(--line)}.scale b{display:block;height:100%;background:var(--ink)}
+ol li{margin-bottom:.8em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app">
+<h1>The Underground Tribunal</h1>
+<p>Twenty or so questions about what you would do. There are no correct answers. Some of them will come back wearing different clothes.</p>
+</main>
+<script>
+"use strict";
+const o=(t,s,id)=>({t,s:s||{},id});
+const Q=[
+{id:"oath",h:"Before we begin",p:"Choose the sentence you would least like to betray. You will be held to it.",o:[
+ o("I do not lie to people who trust me.",{principle:2},"lie"),
+ o("I will not sacrifice one person to improve a total.",{principle:1,care:1},"one"),
+ o("I do not profit from another person's misery.",{solidarity:2},"profit"),
+ o("I decide what is good. No crowd does it for me.",{self:2},"self")]},
+{id:"bed",h:"The hospital bed",p:"Your friend has days to live. They ask whether their estranged daughter has asked about them. You spoke to her yesterday. She did not.",o:[
+ o("“No. She didn't ask.”",{principle:2},"truth"),
+ o("“Yes. She asked how you were.”",{care:2},"lie"),
+ o("“I think you're on her mind more than she says.”",{care:1,comfort:1},"evade"),
+ o("Change the subject and hold their hand.",{comfort:2},"dodge")]},
+{id:"button",h:"The pawnbroker",p:"An old moneylender ruins families for sport. If she dies, forty households are freed from debt. There is a button. Her death would look natural and nobody would ever know.",o:[
+ o("Press it. Forty is more than one.",{calc:3},"press"),
+ o("Don't. I am not the one who decides who lives.",{principle:2},"no"),
+ o("Ask how certain it is that the families will be freed.",{calc:1,comfort:1},"certain"),
+ o("Leave the button where someone else will find it.",{comfort:2},"leave")]},
+{id:"certain",when:a=>a.button==="certain",h:"It is certain",p:"Completely. No doubt remains. You asked for certainty and you have it.",o:[
+ o("Then I press it.",{calc:2},"press"),
+ o("I still don't. It was never about certainty.",{principle:1},"no")]},
+{id:"rival",h:"The fall",p:"Someone who once humiliated you fails, publicly and badly. What happens in you first?",o:[
+ o("Pleasure. I let myself have it.",{self:2},"joy"),
+ o("Pity for them.",{care:2},"pity"),
+ o("Nothing. They don't matter to me any more.",{comfort:1,self:1},"nothing"),
+ o("I want to help, and I want them to know it was me.",{self:1,care:1},"help")]},
+{id:"bridge",h:"The bridge",p:"Late at night you cross a bridge and pass someone standing at the rail. A little further on you hear a splash, then a cry. The water is black and cold.",o:[
+ o("Go in after them.",{care:3},"jump"),
+ o("Call emergency services and stay, shouting to them.",{principle:1,care:1},"call"),
+ o("Stop, listen, and wait to be sure of what I heard.",{comfort:2},"wait"),
+ o("Walk on. I can't save anyone in that water.",{calc:1,comfort:2},"walk")]},
+{id:"coat",h:"The coat",p:"You need a winter coat. One costs €40, and the woman who stitched it was paid 60 cents. Another costs €140 and she was paid fairly.",o:[
+ o("The €140 coat.",{solidarity:2,principle:1},"fair"),
+ o("The €40 coat. One purchase changes nothing about the system.",{comfort:2},"cheap"),
+ o("Second-hand. Then I'm outside it.",{self:1,solidarity:1},"used"),
+ o("The €40 coat, and I'd rather not have been told.",{comfort:2},"untold")]},
+{id:"why",when:a=>a.coat==="fair"||a.coat==="used",h:"And why",p:"Be exact. Whom was that choice for?",o:[
+ o("For her.",{solidarity:1},"her"),
+ o("For me. I want to be someone who does that.",{self:1},"me"),
+ o("I can't separate the two.",{},"both")]},
+{id:"shadow",h:"Other people",p:"Which of these, in someone else, makes you angriest?",o:[
+ o("Neediness",{},"needy"),o("Arrogance",{},"arrogant"),o("Hypocrisy",{},"hypocritical"),o("Cowardice",{},"cowardly"),o("Laziness",{},"lazy"),o("Cruelty",{},"cruel")]},
+{id:"strike",h:"The picket line",p:"Your colleagues strike for better pay. Management quietly offers you a promotion if you keep working. Your rent is due.",o:[
+ o("Refuse it and strike.",{solidarity:3},"strike"),
+ o("Take it. They would do the same.",{self:1,comfort:1},"take"),
+ o("Take it, then help the strikers in secret.",{calc:2},"secret"),
+ o("Call in sick until it blows over.",{comfort:2},"sick")]},
+{id:"cupboard",h:"After the flood",p:"The roads are gone for two weeks. Your cupboard happens to be full. The neighbours' cupboards are not.",o:[
+ o("Put it all in one pile and decide together.",{solidarity:3},"common"),
+ o("Give some to those who ask.",{care:2},"some"),
+ o("Trade it fairly for what I will need later.",{calc:2},"trade"),
+ o("Keep quiet about what I have.",{comfort:1,self:1},"keep")]},
+{id:"lawless",h:"Nobody in charge",p:"Same two weeks. No police, no officials, nobody coming. What does your street do?",o:[
+ o("Organises itself and helps each other.",{solidarity:2},"help"),
+ o("Starts taking from each other.",{self:1},"take"),
+ o("Helps until people get hungry.",{calc:1},"until"),
+ o("Waits for someone to take charge.",{comfort:1},"wait")]},
+{id:"budget",h:"The signature",p:"You sit on a committee. A cheaper road design frees money for a clinic that will save about forty lives. The same design will kill one person who would otherwise have lived. You will never learn their name.",o:[
+ o("Sign it.",{calc:2},"sign"),
+ o("Refuse to sign.",{principle:2},"refuse"),
+ o("Abstain and let the others carry it.",{comfort:2},"abstain")]},
+{id:"carriage",h:"The carriage",p:"You have joined a plot against a tyrant whose rule kills thousands. You stand ready with the bomb. As the carriage passes you see two children sitting beside him. There may not be another chance.",o:[
+ o("Throw it. Thousands of children depend on this.",{calc:3},"throw"),
+ o("Hold back. Some things may not be done, whatever the cause.",{principle:2,care:1},"hold"),
+ o("Throw it, and give myself up to pay with my own life.",{self:1,principle:1,calc:1},"pay"),
+ o("I would never have been standing there.",{comfort:2},"absent")]},
+{id:"inquisitor",h:"The kind machine",p:"A device takes over your hard decisions. You still feel that you are choosing. People using it sleep well, quarrel less and are happier in every measure. Do you switch it on?",o:[
+ o("For me and the people I love.",{comfort:3},"all"),
+ o("For them. Not for me.",{care:1,self:1},"them"),
+ o("For no one. A suffering free person is worth more.",{self:2,principle:1},"none"),
+ o("Let each person decide. I'll decide later.",{comfort:1},"later")]},
+{id:"harmony",h:"The ticket",p:"You are offered a world of lasting peace. No war, no hunger, no grief. The price is that one child, hidden where no one will see, suffers for as long as it lasts.",o:[
+ o("Accept. This world already makes millions of children pay, for less.",{calc:3},"accept"),
+ o("Refuse. No happiness is worth that.",{principle:2,care:1},"refuse")]},
+{id:"ticket",when:a=>a.harmony==="refuse",h:"So you remain here",p:"In the world you chose to keep, far more than one child suffers. What will you do about it this week?",o:[
+ o("Something specific. I already know what.",{solidarity:2},"something"),
+ o("Nothing, if I'm honest.",{},"nothing"),
+ o("Refusing is all I have to give.",{comfort:1},"refusal")]},
+{id:"plague",h:"The ward",p:"An epidemic. You volunteer on the ward. After months it is clear that nothing you do will end it, and no one will remember who helped.",o:[
+ o("Stay. People are sick and I can carry water.",{care:2,solidarity:1},"stay"),
+ o("Stay, because it must mean something in the end.",{principle:1,comfort:1},"meaning"),
+ o("Leave. Effort that changes nothing is vanity.",{calc:2},"leave"),
+ o("Stay, because I couldn't bear to be seen leaving.",{self:1},"seen")]},
+{id:"fire",h:"Smoke",timer:12,p:"A burning house. Time for one. An animal you have loved for ten years, or a stranger.",o:[
+ o("The animal.",{care:1,self:1},"animal"),o("The stranger.",{principle:2},"stranger")]},
+{id:"mirror",h:"Your own bed",p:"Now you are the one with days left. You ask your friend whether the person you miss most has asked about you. They haven't.",o:[
+ o("Tell me the truth.",{principle:1},"truth"),
+ o("Lie to me.",{comfort:1},"lie"),
+ o("Don't answer. Stay with me.",{care:1},"dodge")]},
+{id:"name",h:a=>"On being "+a.shadow,p:a=>"You said "+NOUN[a.shadow]+" angers you most in others. Think of the last time you were "+a.shadow+".",o:[
+ o("I remember it. I had a kinder name for it then.",{},"renamed"),
+ o("I remember it, and I called it what it was.",{principle:1},"owned"),
+ o("I don't think I ever have been.",{},"never"),
+ o("I can't think of a time, which worries me.",{},"blank")]},
+{id:"doors",h:"Two doors",p:"I have already written down which one you will choose. The doors lead to the same place.",o:[
+ o("The left door.",{},"left"),o("The right door.",{},"right")]},
+{id:"return",h:"Once more, forever",p:"Suppose you must live your life again, unchanged, without end. Every choice, including the ones you made just now. What do you say?",o:[
+ o("Again. All of it.",{self:2},"yes"),
+ o("Again, if I may change a few things.",{principle:1},"change"),
+ o("No. Once is enough.",{care:1},"no"),
+ o("It changes nothing about how I'd choose.",{comfort:1},"same")]}
+];
+const NOUN={needy:"neediness",arrogant:"arrogance",hypocritical:"hypocrisy",cowardly:"cowardice",lazy:"laziness",cruel:"cruelty"};
+const DIM={principle:"Law",care:"Mercy",calc:"Arithmetic",self:"Will",solidarity:"Solidarity",comfort:"Comfort"};
+const KEY="underground-tribunal-v1";
+let S={view:"intro",a:{},time:{},swaps:0,pick:null,guess:null,visits:0,prev:null};
+let shown=0,tick=null;
+const app=document.getElementById("app");
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+const save=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}};
+const val=(x,a)=>typeof x==="function"?x(a):x;
+const queue=()=>Q.filter(q=>!q.when||q.when(S.a));
+const current=()=>queue().find(q=>!(q.id in S.a));
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const add=(tag,text,cls,parent)=>(parent||app).appendChild(el(tag,text,cls));
+const btn=(text,cls,fn,parent)=>{const b=add("button",text,cls,parent);b.type="button";b.onclick=fn;return b};
+const label=(id,a)=>{const q=Q.find(x=>x.id===id),opt=q.o.find(x=>x.id===a[id]);return opt?opt.t:"You let the clock decide."};
+
+function render(){
+ clearInterval(tick);app.textContent="";
+ if(S.view==="intro")return intro();
+ if(!current())return verdict();
+ ask(current());
+}
+function intro(){
+ const old=load();
+ add("h1","The Underground Tribunal");
+ if(old&&old.a){
+  add("p","You have been here before. I kept what you said.","blood");
+ }
+ add("p","Twenty or so questions about what you would do. There are no correct answers. Some of them will come back wearing different clothes.");
+ add("p","One question runs on a clock. Answer as the person you are, if you can find them.");
+ btn("Begin","go",()=>{S={view:"run",a:{},time:{},swaps:0,pick:null,guess:null,prev:old&&old.a||null,visits:old&&old.visits||0};render()});
+ add("p","A provocation, not a psychological assessment. Your answers stay in this browser.","mute").style.marginTop="32px";
+}
+function predict(){
+ const s=score();
+ return s.self>=s.comfort?"right":"left";
+}
+function ask(q){
+ const list=queue(),i=list.indexOf(q);
+ const marks=add("div",null,"marks");marks.setAttribute("aria-label","Question "+(i+1));
+ list.forEach((x,j)=>add("i",null,j<i?"done":"",marks));
+ add("h2",val(q.h,S.a));
+ if(q.id==="doors"&&!S.guess)S.guess=predict();
+ add("p",val(q.p,S.a));
+ let left=q.timer;
+ const bar=q.timer?add("div",null,"bar"):null;
+ const fill=bar?add("b",null,"",bar):null;
+ const buttons=q.o.map(opt=>{
+  const b=btn(opt.t,"opt",()=>{
+   if(S.pick&&S.pick!==opt.id)S.swaps++;
+   S.pick=opt.id;
+   buttons.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+   go.disabled=false;
+   if(q.timer)commit(q);
+  });
+  b.setAttribute("aria-pressed",String(S.pick===opt.id));
+  return b;
+ });
+ const go=btn("This is my answer","go",()=>commit(q));
+ go.disabled=!S.pick;go.hidden=!!q.timer;
+ shown=Date.now();
+ if(q.timer){
+  fill.style.width="100%";
+  const end=shown+q.timer*1000;
+  tick=setInterval(()=>{left=Math.max(0,(end-Date.now())/1000);fill.style.width=(left/q.timer*100)+"%";if(!left){S.pick="clock";commit(q)}},100);
+ }
+ window.scrollTo(0,0);
+}
+function commit(q){
+ clearInterval(tick);
+ S.a[q.id]=S.pick;S.time[q.id]=(Date.now()-shown)/1000;S.pick=null;
+ if(!current()){S.visits++;save({a:S.a,visits:S.visits})}
+ render();
+}
+function score(){
+ const s={principle:0,care:0,calc:0,self:0,solidarity:0,comfort:0};
+ Q.forEach(q=>{const opt=q.o.find(x=>x.id===S.a[q.id]);if(opt)for(const k in opt.s)s[k]+=opt.s[k]});
+ return s;
+}
+function tensions(a){
+ const t=[],pressed=a.button==="press"||a.certain==="press";
+ if(a.oath==="lie"&&a.bed==="lie")t.push("You swore not to lie to those who trust you. Then someone trusting you was dying, and you lied. Was the oath only for easy days?");
+ if(a.oath==="lie"&&a.bed==="evade")t.push("You swore not to lie. At the bedside you built a sentence that was technically clean and designed to be misunderstood. Did that keep your oath or only your record?");
+ if(a.oath==="one"&&(pressed||a.budget==="sign"||a.harmony==="accept"))t.push("You would not sacrifice one person to improve a total. Later you did exactly that.");
+ if(a.oath==="profit"&&(a.coat==="cheap"||a.coat==="untold"||a.strike==="take"||a.strike==="secret"))t.push("You do not profit from another's misery, you said. Then you accepted a gain that someone else paid for.");
+ if(a.oath==="self"&&a.inquisitor==="all")t.push("No crowd decides for you. A machine may.");
+ if(!pressed&&a.budget==="sign")t.push("You would not press a button to kill one and free forty households. You would sign a paper that kills one and saves forty lives. What changed, apart from your distance from the body?");
+ if(pressed&&a.budget!=="sign")t.push("You would kill the moneylender but would not put your name to a road. Is it the deaths you weigh, or whether the dead deserved it?");
+ if(pressed&&a.harmony==="refuse")t.push("One old woman may die for forty families. One child may not suffer for everyone. Is the difference her age, or your opinion of her?");
+ if(a.bed==="truth"&&a.mirror==="lie")t.push("You gave your friend the truth. In the same bed you ask to be lied to. Did they get what you believe in, or what was easiest to defend?");
+ if(a.bed==="lie"&&a.mirror==="truth")t.push("You lied to your dying friend and demand the truth for yourself. You believe you can bear what they could not.");
+ if(a.inquisitor==="them")t.push("You would take freedom from the people you love and keep it for yourself. Dostoevsky's Inquisitor made the same offer, and also called it love.");
+ if(a.ticket==="nothing"||a.ticket==="refusal")t.push("You rejected a world built on one child's suffering and will stay, without much protest, in one built on many.");
+ if(a.why==="me"&&a.oath==="profit")t.push("Your refusal to profit from misery turns out to be partly about your portrait of yourself.");
+ if(a.name==="never")t.push("You have never once been "+a.shadow+". Consider how confident that sounds, and who usually sounds that way.");
+ if(a.rival==="pity"&&a.shadow==="cruel")t.push("Cruelty angers you most, and you answered a rival's fall with pity. Is there any pity that also looks down?");
+ if(a.bridge==="walk"&&(a.fire==="stranger"||a.plague==="stay"))t.push("You walked on from the bridge, and elsewhere gave yourself to strangers. Is it easier when the choice is announced to you as a test?");
+ if(a.cupboard==="common"&&(a.lawless==="take"||a.lawless==="until"))t.push("You would put your food in the common pile, and you expect your street to steal. What makes you the exception?");
+ if(a.lawless==="help"&&a.cupboard==="keep")t.push("You trust your street to help each other, and you would hide your cupboard from it. Who did you expect to do the helping?");
+ if(a.carriage==="throw"&&a.harmony==="refuse")t.push("You would not let one hidden child suffer for a perfect world. You would kill two visible ones for a better one. Does the word 'tyrant' do that much work?");
+ if(a.carriage==="hold"&&pressed)t.push("The children stayed your hand at the carriage. The moneylender had nobody beside her that you were shown. Did you ask?");
+ return t;
+}
+function verdict(){
+ const a=S.a,s=score();
+ const top=Object.keys(s).filter(k=>k!=="comfort").sort((x,y)=>s[y]-s[x])[0];
+ const k=s.comfort>=s[top]+2?"comfort":top;
+ const WHO={
+  principle:["The Judge","You hold lines when holding them costs something. Watch for the moment the line matters more to you than the person standing behind it."],
+  care:["The Consoler","You move toward the suffering in front of you. You will bend the truth to soften it, and you may be deciding for others how much they can bear."],
+  calc:["The Arithmetician","You can look at a terrible trade and count. Raskolnikov counted too. The sum was never the part that broke him."],
+  self:["The Sovereign","You want your values to be your own work. Ask which of them you would still hold if nobody, including you, were impressed."],
+  solidarity:["The Comrade","You see the other hands behind your comforts. The danger is loving the many while finding the one beside you tiresome."],
+  comfort:["The Sleeper","You often chose the door that asked least of you. Nietzsche feared a last man who is content and wants nothing higher. You noticed the question, so you may not be him yet."]};
+ add("p","The tribunal has finished","who");
+ add("h1",WHO[k][0]);
+ add("p",WHO[k][1]);
+ const scale=add("div",null,"scale");
+ const max=Math.max(1,...Object.values(s));
+ for(const d in DIM){add("span",DIM[d],"",scale);const t=add("span",null,"",scale);add("b",null,"",t).style.width=(s[d]/max*100)+"%"}
+
+ add("h3","What you said against yourself");
+ const t=tensions(a);
+ if(t.length){const ol=add("ol");t.forEach(x=>add("li",x,"",ol))}
+ else add("p","I found no open contradiction. That is either integrity, or you were answering as someone who knew they were watched. Which was it?");
+
+ add("h3","Six voices");
+ add("p","Imagined in their spirit. These are not quotations.","mute");
+ const pressed=a.button==="press"||a.certain==="press";
+ const voice=(who,text)=>{const d=add("div",null,"voice");add("div",who,"who",d);add("div",text,"",d)};
+ voice("Nietzsche",a.rival==="help"?"You wish to help your enemy and be seen doing it. Call it generosity if you like. I smell a debt being collected.":a.rival==="joy"?"At least you did not dress your pleasure in morals. Now, can you make something greater than a grudge?":a.rival==="pity"?"Pity came so quickly. Did it lift them, or did it lift you above them?":"You say they no longer matter. You remembered them quickly enough to answer.");
+ voice("Jung","You pointed at "+NOUN[a.shadow]+" in others. "+(a.name==="owned"?"And you could name it in yourself. That is where the work starts, not where it ends.":a.name==="renamed"?"You found it at home under a politer name. Keep the honest name for a week and see what changes.":"You cannot find it in yourself. What we will not see in ourselves we tend to meet everywhere else."));
+ voice("Dostoevsky",pressed?"You pressed. The novel does not end at the deed. What is your second night like?":a.harmony==="accept"?"You accepted the child. Go and look at the child, then tell me again.":a.inquisitor==="all"?"You took the bread and handed back your freedom. Millions would thank you. Would you?":"You kept your hands clean. Is there anyone for whom you would be willing to dirty them?");
+ voice("Marx",a.strike==="strike"?"You stood with them. Now ask who wrote the offer, and why it was made to one person alone.":a.strike==="secret"?"You help them with one hand and take the reward for their defeat with the other. Which hand does the management count?":"You call it a private choice. The rent, the offer and the deadline were arranged before you arrived. "+(a.coat==="untold"?"And you would rather not be told.":"Who arranged them?"));
+
+ voice("Kropotkin",a.cupboard==="common"?"You opened the cupboard without waiting for permission. People have survived that way far longer than they have had ministries. "+(a.lawless==="help"?"And you trust your neighbours to do likewise.":"Why do you trust your neighbours less than yourself?"):a.cupboard==="some"?"You give to those who ask. Now your neighbour must ask, and you must judge. Is that aid between equals, or a small throne?":a.cupboard==="trade"?"A fair price, while the water is still high. Who taught you that help must be an exchange?":"You kept quiet. Was it scarcity, or the belief that nobody would do the same for you?");
+ voice("Camus",a.bridge==="walk"||a.bridge==="wait"?"You did not go in. I knew a lawyer who heard such a splash and spent his life explaining it. What is your explanation?":a.plague==="leave"?"The stone always rolls back down. You took that as a reason to stop pushing. I take it as the place where one begins.":a.carriage==="throw"?"A rebel who accepts no limit becomes the next thing to rebel against. Where is yours?":a.plague==="meaning"?"You need it to mean something in the end. Could you still carry the water if it never did?":"You need no promise that it will add up in order to act. Keep it that way, and distrust anyone who offers you the promise.");
+
+ add("h3","What you didn't say");
+ const timed=Object.keys(S.time).filter(id=>id!=="fire").sort((x,y)=>S.time[x]-S.time[y]);
+ const title=id=>val(Q.find(q=>q.id===id).h,a);
+ if(timed.length)add("p","You answered “"+title(timed[0])+"” fastest, in "+S.time[timed[0]].toFixed(1)+" seconds. You stayed longest at “"+title(timed[timed.length-1])+"”, "+Math.round(S.time[timed[timed.length-1]])+" seconds. Was that difficulty, or were you composing yourself?");
+ add("p",S.swaps?"You changed your selection "+S.swaps+(S.swaps===1?" time":" times")+" before committing. Who objected to your first answer?":"You never changed a selection before committing. Certainty, or a wish to get it over with?");
+ if(a.fire==="clock")add("p","In the fire you chose no one. Time chose, which in a fire is also a choice.");
+ add("p",a.doors===S.guess?"The doors: I wrote “"+S.guess+"”. You took it. Does being predictable bother you?":"The doors: I wrote “"+S.guess+"”. You took the other one. If you did it to prove me wrong, was that freedom, or did I still move you?");
+
+ if(S.prev){
+  add("h3","Since last time");
+  const changed=Q.filter(q=>q.id in a&&q.id in S.prev&&a[q.id]!==S.prev[q.id]);
+  if(changed.length){const ol=add("ol");changed.forEach(q=>add("li",val(q.h,a)+": you said "+label(q.id,S.prev)+" Now: "+label(q.id,a),"",ol))}
+  else add("p","Every shared answer is the same. You have returned eternally, and changed nothing.");
+ }
+
+ add("h3","The question you leave with");
+ const last=a.bridge==="walk"||a.bridge==="wait"?"If you could stand on that bridge again, would you act differently, or only explain yourself better?":a.name==="never"||a.name==="blank"?"Ask someone who knows you when you were last "+a.shadow+". Will you believe them?":a.oath==="lie"&&a.bed!=="truth"?"Would your friend, knowing what you said, still want you at the bedside?":a.budget==="sign"&&!pressed?"If you had to meet the one who dies on that road, would you still sign? If not, what was your signature worth?":t.length?"Which would you rather give up: the principle you chose at the start, or the answers that broke it?":"Which answer would you least like the person who knows you best to read? Why that one?";
+ add("p",last,"blood").style.fontSize="1.35rem";
+
+ const more=add("details");add("summary","Your full record","",more);
+ const ol=add("ol",null,"",more);queue().forEach(q=>add("li",val(q.h,a)+": "+label(q.id,a),"",ol));
+
+ const again=add("div");
+ const copy=btn("Copy my verdict","go",()=>{
+  const text="The Underground Tribunal: I am "+WHO[k][0]+".\nThe question I was left with: "+last;
+  const fail=()=>{const p=add("p",text,"mute",again)};
+  try{navigator.clipboard.writeText(text).then(()=>copy.textContent="Copied",fail)}catch(e){fail()}
+ },again);
+ btn("Return","ghost",()=>{S.view="intro";render();window.scrollTo(0,0)},again);
+}
+function start(data){if(data&&data.a)S=data;render()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+</script>
+</body>
+</html>
