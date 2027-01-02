@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="base" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8efdf"/><stop offset=".48" stop-color="#fff"/><stop offset="1" stop-color="#f2f0e9"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00d9ee"/><stop offset="1" stop-color="#008db8"/></linearGradient>
+ <linearGradient id="magenta" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff2d9a"/><stop offset="1" stop-color="#c60070"/></linearGradient>
+ <linearGradient id="yellow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff000"/><stop offset="1" stop-color="#ffb800"/></linearGradient>
+ <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.1" fill="#111" opacity=".52"/></pattern>
+ <pattern id="fine" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.15" fill="#111" opacity=".6"/></pattern>
+ <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".025" numOctaves="2" seed="12" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="16" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs>
+<rect width="1200" height="1600" fill="url(#base)"/>
+<!-- hard-edged colour fields -->
+<path d="M0 0H510L360 430H0Z" fill="url(#magenta)"/>
+<path d="M510 0H1200V310L820 520L360 430Z" fill="url(#cyan)"/>
+<path d="M0 430L360 430L590 790L0 1010Z" fill="url(#yellow)"/>
+<path d="M820 520L1200 310V890L780 1080L590 790Z" fill="url(#magenta)"/>
+<path d="M0 1010L590 790L780 1080L390 1600H0Z" fill="url(#cyan)"/>
+<path d="M780 1080L1200 890V1600H390Z" fill="url(#yellow)"/>
+<!-- cut-paper geometric overlays -->
+<path d="M115 120L530 0L420 355L0 500Z" fill="#fff" opacity=".28"/>
+<path d="M690 0L980 0L770 430L540 350Z" fill="#111" opacity=".12"/>
+<path d="M0 700L270 590L450 820L110 1030Z" fill="#fff" opacity=".34"/>
+<path d="M880 670L1200 520V980L970 1080Z" fill="#111" opacity=".14"/>
+<path d="M430 1170L760 990L920 1270L650 1600H350Z" fill="#fff" opacity=".26"/>
+<!-- halftone fields -->
+<path d="M0 0H510L360 430H0Z" fill="url(#dots)" opacity=".46"/>
+<path d="M820 520L1200 310V890L780 1080L590 790Z" fill="url(#fine)" opacity=".5"/>
+<path d="M0 1010L590 790L780 1080L390 1600H0Z" fill="url(#dots)" opacity=".38"/>
+<!-- ink splashes -->
+<g filter="url(#rough)">
+ <path d="M250 610c-85-60-120-120-75-168 38-41 91 2 122-37 34-43 70-18 83 21 14 43 75 29 89 78 17 58-43 79-64 122-29 59-100 57-155-16Z" fill="#ed168c"/>
+ <path d="M845 210c-52-54-42-112 12-128 45-14 68 33 108 10 38-22 71 8 61 49-9 37 40 56 18 98-26 48-86 21-113 57-39 51-65-35-86-86Z" fill="#ffe000"/>
+ <path d="M670 1180c-65-31-80-90-34-122 43-30 70 11 109-19 38-29 76-5 72 37-3 40 54 46 41 92-15 52-80 42-101 82-30 57-61-39-87-70Z" fill="#00c7df"/>
+</g>
+<!-- droplets and spray -->
+<g fill="#111">
+ <circle cx="180" cy="565" r="9"/><circle cx="145" cy="630" r="5"/><circle cx="340" cy="520" r="7"/><circle cx="415" cy="690" r="4"/>
+ <circle cx="910" cy="145" r="7"/><circle cx="1020" cy="340" r="5"/><circle cx="760" cy="300" r="4"/>
+ <circle cx="600" cy="1110" r="8"/><circle cx="760" cy="1330" r="5"/><circle cx="520" cy="1400" r="4"/>
+</g>
+<g fill="none" stroke="#111" stroke-width="5" opacity=".72">
+ <path d="M0 540L340 380M730 0L600 290M1200 1040L880 1180M260 1600L510 1290"/>
+ <path d="M0 280L250 190M950 470L1200 350M0 1220L220 1120" stroke-width="2"/>
+</g>
+<!-- registration marks -->
+<g stroke="#111" stroke-width="3" fill="none" opacity=".7">
+ <path d="M560 710h80m-40-40v80M1020 1190h70m-35-35v70M160 1120h60m-30-30v60"/>
+</g>
+</svg>
