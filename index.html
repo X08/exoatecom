@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f4f0">
-<title>ExOAte — Independent thought</title>
+<title>ExOAte</title>
 <style>
 @font-face{font-family:"DM Sans";font-weight:400;font-display:swap;src:url("assets/fonts/dm-sans-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"DM Sans";font-weight:500;font-display:swap;src:url("assets/fonts/dm-sans-latin-500-normal.woff2") format("woff2")}
@@ -148,20 +148,20 @@ body.dark .art-stamp{color:#fff;mix-blend-mode:difference}
     <div class="content" id="content">
       <div class="content-inner">
         <section class="page-view active" id="page-about">
-          <div class="eyebrow">A small corner of the internet / Issue ∞</div>
-          <h1>Independent thought.<br><em>Unfinished</em> ideas.</h1>
+          <div class="eyebrow">A small corner of the internet</div>
+          <h1>Hi, I'm <em>X08</em>.</h1>
           <div class="embed" data-src="posts/2026-01-02-about-me.html"></div>
         </section>
         <section class="page-view" id="page-blog">
-          <div class="eyebrow">Collected thoughts / 001—∞</div>
+          <div class="eyebrow">Writing</div>
           <div class="blog-intro"><h1>Blog<span style="color:var(--magenta)">.</span></h1><span class="eyebrow" id="post-count">Loading entries</span></div>
-          <p class="lede">Notes, ideas and occasional attempts to make sense of the world.</p>
+          <p class="lede">My thoughts on various topics.</p>
           <div id="post-list"><div class="post-error">Looking for posts…</div></div>
         </section>
         <section class="page-view" id="page-projects">
           <div class="eyebrow">Things made / in progress</div><h1>Projects<span style="color:var(--magenta)">.</span></h1>
-          <p class="lede">Experiments, tools and ideas that escaped the notebook.</p>
-          <ul class="listing"><li><a href="hcv/">HCVault Search <small>TOOL →</small></a></li><li><a href="tves/">Tiny Vibecoded Engine Simulator <small>TOOL →</small></a></li><li><a href="peb/">Pixel Engine Builder <small>TOOL →</small></a></li><li><a href="posts/2026-09-07-wow-addons.html">DreamSuite WoW addons <small>ADDON →</small></a></li><li><a href="posts/2026-08-02-textile-comparison.html">Textile durability <small>STUDY →</small></a></li><li><a href="https://github.com/X08/exoatecom" target="_blank" rel="noopener">Website source <small>GITHUB ↗</small></a></li></ul>
+          <p class="lede">Code and other things I've made.</p>
+          <ul class="listing"><li><a href="hcv/">HCVault Search <small>TOOL →</small></a></li><li><a href="tves/">Tiny Vibecoded Engine Simulator <small>TOOL →</small></a></li><li><a href="peb/">Pixel Engine Builder <small>TOOL →</small></a></li><li><a href="posts/2026-09-07-wow-addons.html">DreamSuite WoW addons <small>ADDON →</small></a></li><li><a href="https://github.com/X08/exoatecom" target="_blank" rel="noopener">Website source <small>GITHUB ↗</small></a></li></ul>
         </section>
         <section class="page-view" id="page-photography">
           <div class="eyebrow">Selected frames</div><h1>Photography<span style="color:var(--magenta)">.</span></h1>
@@ -177,10 +177,11 @@ body.dark .art-stamp{color:#fff;mix-blend-mode:difference}
           <div class="eyebrow">Get in touch</div><h1>Contact<span style="color:var(--magenta)">.</span></h1>
           <p class="lede">For questions, ideas, collaborations or just to say hello.</p>
           <ul class="listing">
+<li><a id="email" href="#contact">Email <small>CONTACT AT EXOATE DOT COM</small></a></li>
 <li><a href="https://github.com/X08" target="_blank" rel="noopener">GitHub <small>X08 ↗</small></a></li>
 <li><a href="https://www.instagram.com/x08photo" target="_blank" rel="noopener">Instagram <small>@X08PHOTO ↗</small></a></li>
 </ul>
-<p>Email: x08photo AT exoate DOT com. You might also find me in World of Warcraft or on Discord.</p>
+
         </section>
         <section class="page-view" id="page-reader">
           <div class="reader-bar"><a id="reader-back" href="#blog">← Blog</a><a id="reader-full" href="#" target="_blank" rel="noopener">Open full page ↗</a></div>
@@ -215,7 +216,7 @@ function showPage(name,updateHash=true){
 function openInside(path,updateHash=true){
   if(homeOf(path))return showPage(homeOf(path),updateHash);
   if(!framable(path))return showPage("blog");
-  if(section==="about")section=path.startsWith("posts/")?"blog":"projects";
+  if(section==="about")section=isProject(path)||!path.startsWith("posts/")?"projects":"blog";
   const back=document.getElementById("reader-back");
   back.href="#"+section;back.textContent="← "+section[0].toUpperCase()+section.slice(1);
   document.getElementById("reader-full").href=path;
@@ -320,6 +321,7 @@ async function countView(){
   }catch(e){}
 }
 countView();
+{const address=["contact","exoate.com"].join("@"),mail=document.getElementById("email");mail.href="mailto:"+address;mail.querySelector("small").textContent=address}
 function normalisePost(p){
   if(typeof p==="string")return {url:p,title:p.split("/").pop(),date:""};
   return {url:p.url||p.path||p.file||p.href||"",title:p.title||p.name||"",date:p.date||""};
@@ -332,13 +334,15 @@ function postDate(path){
   const m=path.match(/(\d{4})-(\d{2})-(\d{2})/);
   return m?new Date(m[0]+"T12:00:00").toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"Undated";
 }
+// anything listed on the Projects page stays out of the blog
+const isProject=path=>!!document.querySelector(`#page-projects a[href="${routes[path]||path}"]`);
 async function loadPosts(){
   const list=document.getElementById("post-list"),count=document.getElementById("post-count");
   try{
     const response=await fetch("posts.json",{cache:"no-store"});
     if(!response.ok)throw new Error("posts.json returned "+response.status);
     const data=await response.json();
-    const posts=(Array.isArray(data)?data:(data.posts||data.items||[])).map(normalisePost).filter(p=>p.url&&/\.html?($|\?)/i.test(p.url)&&!homeOf(p.url));
+    const posts=(Array.isArray(data)?data:(data.posts||data.items||[])).map(normalisePost).filter(p=>p.url&&/\.html?($|\?)/i.test(p.url)&&!homeOf(p.url)&&!isProject(p.url));
     posts.sort((a,b)=>b.url.localeCompare(a.url,undefined,{numeric:true}));
     count.textContent=posts.length+(posts.length===1?" entry":" entries");
     list.replaceChildren();
