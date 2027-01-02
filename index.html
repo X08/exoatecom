@@ -89,6 +89,13 @@ body.dark .theme-toggle:hover{background:rgba(255,255,255,.1)}
 body.dark .brand{filter:brightness(1.12) contrast(1.1)}
 body.dark .nav-link:hover,body.dark .nav-link[aria-current="page"]{background:#f2f0eb;color:#171717}
 body.dark .art-stamp{color:#fff;mix-blend-mode:difference}
+ .main-column.reading .content{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.reading .content-inner{max-width:none;width:100%;flex:1;min-height:0;display:flex;flex-direction:column}
+.reading .page-view.active{display:flex;flex-direction:column;flex:1;min-height:0}
+.reader-bar{display:flex;justify-content:space-between;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line);font:.68rem "DM Mono",monospace;text-transform:uppercase;letter-spacing:.055em}
+.reader-bar a{color:var(--ink);text-decoration:none}.reader-bar a:hover{color:var(--magenta)}
+#frame-holder{flex:1;min-height:0}
+#frame-holder iframe{display:block;width:100%;height:100%;border:0}
 @media(max-width:900px){:root{--art-col:clamp(120px,17vw,180px)}.content{padding:34px}}
 @media(max-width:650px){
  body{overflow:auto}.site{height:auto;min-height:100svh;grid-template-rows:76px minmax(0,1fr)}
@@ -100,6 +107,8 @@ body.dark .art-stamp{color:#fff;mix-blend-mode:difference}
  .content,body.collapsed .content{padding:28px 22px 40px}.footer{font-size:.53rem;padding:0 12px}
  body.collapsed{--sidebar:76px}
  .post-row{grid-template-columns:1fr;gap:5px}
+ .main-column.reading .content{height:calc(100svh - 76px - var(--footer));flex:none}
+ .reader-bar{padding:10px 12px}
  .brand{font-size:3.2rem}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
@@ -162,6 +171,10 @@ body.dark .art-stamp{color:#fff;mix-blend-mode:difference}
           <p class="lede">For questions, ideas, collaborations or just to say hello.</p>
           <p>Add your preferred contact address here when ready.</p>
         </section>
+        <section class="page-view" id="page-reader">
+          <div class="reader-bar"><a id="reader-back" href="#blog">← Blog</a><a id="reader-full" href="#" target="_blank" rel="noopener">Open full page ↗</a></div>
+          <div id="frame-holder"></div>
+        </section>
       </div>
     </div>
     <footer class="footer">© 2027 X08 // exoate.com</footer>
@@ -172,14 +185,74 @@ body.dark .art-stamp{color:#fff;mix-blend-mode:difference}
 <script>
 const body=document.body;
 const nav=[...document.querySelectorAll(".nav-link")];
-function showPage(name,updateHash=true){
-  const target=document.getElementById("page-"+name);
-  if(!target)return;
-  document.querySelectorAll(".page-view").forEach(el=>el.classList.toggle("active",el===target));
-  nav.forEach(a=>{if(a.dataset.page===name)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+const main=document.querySelector(".main-column"),holder=document.getElementById("frame-holder");
+// only pages from these folders of this site may be framed
+const framable=path=>/^(posts|hcv|tves|peb)\/[\w.\/-]*$/.test(path)&&!path.includes("..");
+let section="about";
+function activate(id,navName){
+  document.querySelectorAll(".page-view").forEach(el=>el.classList.toggle("active",el.id==="page-"+id));
+  nav.forEach(a=>{if(a.dataset.page===navName)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  main.classList.toggle("reading",id==="reader");
   document.getElementById("content").scrollTop=0;
-  if(updateHash)history.pushState(null,"","#"+name);
 }
+function showPage(name,updateHash=true){
+  if(!document.getElementById("page-"+name)||name==="reader")return;
+  holder.replaceChildren();
+  section=name;activate(name,name);
+  if(updateHash&&location.hash!=="#"+name)history.pushState(null,"","#"+name);
+}
+function openInside(path,updateHash=true){
+  if(!framable(path))return showPage("blog");
+  if(section==="about")section=path.startsWith("posts/")?"blog":"projects";
+  const back=document.getElementById("reader-back");
+  back.href="#"+section;back.textContent="← "+section[0].toUpperCase()+section.slice(1);
+  document.getElementById("reader-full").href=path;
+  // a fresh frame adds no extra history entry and stops the previous page's audio
+  const frame=document.createElement("iframe");
+  frame.title="Page content";frame.allow="autoplay; fullscreen; clipboard-write";
+  frame.addEventListener("load",()=>dressFrame(frame));
+  frame.src=path;
+  holder.replaceChildren(frame);
+  activate("reader",section);
+  if(updateHash)history.pushState(null,"","#read/"+path);
+}
+// posts take the site's fonts and theme; tools keep their own design
+function dressFrame(frame){
+  let doc;try{doc=frame.contentDocument}catch(e){return}
+  if(!doc||!doc.location.pathname.includes("/posts/"))return;
+  let style=doc.getElementById("site-theme");
+  if(!style){
+    style=doc.createElement("style");style.id="site-theme";doc.head.append(style);
+    doc.addEventListener("click",e=>{
+      const a=e.target.closest("a[href]");
+      if(a&&a.origin!==location.origin&&/^https?:$/.test(a.protocol)){a.target="_blank";a.rel="noopener"}
+    },true);
+  }
+  const css=getComputedStyle(body),v=n=>css.getPropertyValue(n).trim();
+  const ink=v("--ink"),paper=v("--paper"),muted=v("--muted"),line=v("--line");
+  const fonts=[...document.styleSheets[0].cssRules].filter(r=>r instanceof CSSFontFaceRule)
+    .map(r=>r.cssText.replaceAll('url("assets/','url("../assets/')).join("");
+  style.textContent=fonts+`
+    html{background:${paper};color-scheme:${body.classList.contains("dark")?"dark":"light"}}
+    body{background:${paper};color:${ink};font-family:"DM Sans",Arial,sans-serif;margin:0 auto;padding:32px 24px 48px}
+    h1{line-height:1.1;letter-spacing:-.04em}
+    a,a:hover,#readme-content h2,#readme-content h3{color:${ink}}
+    a:hover{color:#ed168c}
+    h3,.meta,.note,caption,figcaption,.state-msg,blockquote{color:${muted}}
+    th,td,h2.category,#readme-content th,#readme-content td,#readme-content blockquote{border-color:${line}}
+    th{border-bottom-color:${ink}}
+    tr:nth-child(even){background:rgba(127,127,127,.1)}
+    #readme-content code,#readme-content pre{background:rgba(127,127,127,.16)}
+    #readme-content pre code{background:none}`;
+}
+document.addEventListener("click",e=>{
+  if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const a=e.target.closest(".content a[href]");
+  if(!a||a.id==="reader-full")return;
+  const href=a.getAttribute("href");
+  if(href.startsWith("#")){e.preventDefault();showPage(href.slice(1))}
+  else if(framable(href)){e.preventDefault();openInside(href)}
+});
 nav.forEach(a=>a.addEventListener("click",e=>{e.preventDefault();showPage(a.dataset.page)}));
 document.querySelector(".brand").addEventListener("click",e=>{e.preventDefault();showPage("about")});
 document.getElementById("collapse").addEventListener("click",()=>{
@@ -194,6 +267,7 @@ function setTheme(dark){
   body.classList.toggle("dark",dark);
   document.getElementById("theme-icon").innerHTML=dark?iconSun:iconMoon;
   document.getElementById("theme-toggle").setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");
+  const open=document.querySelector("#frame-holder iframe");if(open)dressFrame(open);
   document.querySelector('meta[name="theme-color"]').content=dark?"#171717":"#f5f4f0";
 }
 let saved=null;try{saved=localStorage.getItem("theme")}catch(e){}
@@ -236,7 +310,7 @@ async function loadPosts(){
     list.innerHTML='<div class="post-error">Could not load posts.json. '+err.message+'</div>';
   }
 }
-function route(){const n=location.hash.slice(1)||"about";if(document.getElementById("page-"+n))showPage(n,false)}
+function route(){const n=location.hash.slice(1)||"about";if(n.startsWith("read/"))openInside(n.slice(5),false);else showPage(n,false)}
 addEventListener("popstate",route);
 route();
 loadPosts();
