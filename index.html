@@ -96,6 +96,14 @@ body.dark .art-stamp{color:#fff;mix-blend-mode:difference}
 .reader-bar a{color:var(--ink);text-decoration:none}.reader-bar a:hover{color:var(--magenta)}
 #frame-holder{flex:1;min-height:0}
 #frame-holder iframe{display:block;width:100%;height:100%;border:0}
+ .views{position:absolute;right:12px;bottom:7px;font:.62rem "DM Mono",monospace;letter-spacing:.055em;text-transform:uppercase;color:var(--muted)}
+.embed{margin-top:24px}
+.embed a{color:var(--ink);text-underline-offset:.2em;overflow-wrap:anywhere}.embed a:hover{color:var(--magenta)}
+.embed h2{font-size:1.25rem;letter-spacing:-.02em;margin:38px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.embed h3{font-size:.9rem;font-weight:400;color:var(--muted)}
+.embed img{display:block;max-width:100%;height:auto}.embed figure{margin:24px 0}.embed figcaption{font-size:.8rem;color:var(--muted);margin-top:8px}
+.embed .gallery-links a{display:block;margin-bottom:10px}
+.embed .removed{color:var(--muted);text-decoration:line-through;pointer-events:none}
 @media(max-width:900px){:root{--art-col:clamp(120px,17vw,180px)}.content{padding:34px}}
 @media(max-width:650px){
  body{overflow:auto}.site{height:auto;min-height:100svh;grid-template-rows:76px minmax(0,1fr)}
@@ -121,6 +129,7 @@ body.dark .art-stamp{color:#fff;mix-blend-mode:difference}
   <button class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" title="Toggle light/dark mode">
     <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.7 8.7 0 1 0 20.5 14.2Z"/></svg>
   </button>
+  <div class="views" id="views" hidden title="Page views since the counter was added"></div>
 </header>
 <div class="workspace">
   <aside class="sidebar" aria-label="Main navigation">
@@ -141,9 +150,7 @@ body.dark .art-stamp{color:#fff;mix-blend-mode:difference}
         <section class="page-view active" id="page-about">
           <div class="eyebrow">A small corner of the internet / Issue ∞</div>
           <h1>Independent thought.<br><em>Unfinished</em> ideas.</h1>
-          <p class="lede">A place for projects, photographs, observations and things worth thinking about twice.</p>
-          <div class="rule"></div>
-          <p>Not quite a diary. Not a business plan. Just a space to explore, make things, ask questions and follow the occasional rabbit hole.</p>
+          <div class="embed" data-src="posts/2026-01-02-about-me.html"></div>
         </section>
         <section class="page-view" id="page-blog">
           <div class="eyebrow">Collected thoughts / 001—∞</div>
@@ -159,17 +166,21 @@ body.dark .art-stamp{color:#fff;mix-blend-mode:difference}
         <section class="page-view" id="page-photography">
           <div class="eyebrow">Selected frames</div><h1>Photography<span style="color:var(--magenta)">.</span></h1>
           <p class="lede">A visual notebook. A collection of moments, details and perspectives.</p>
-          <ul class="listing"><li><a href="posts/2026-04-11-x08photo.html">Moto photography <small>GALLERIES →</small></a></li><li><a href="https://www.instagram.com/x08photo" target="_blank" rel="noopener">@x08photo <small>INSTAGRAM ↗</small></a></li></ul>
+          <div class="embed" data-src="posts/2026-04-11-x08photo.html"></div>
         </section>
         <section class="page-view" id="page-links">
           <div class="eyebrow">Elsewhere on the internet</div><h1>Links<span style="color:var(--magenta)">.</span></h1>
           <p class="lede">Useful places, interesting people and things worth keeping close.</p>
-          <ul class="listing"><li><a href="posts/2026-01-01-links.html">Link collection <small>READ →</small></a></li></ul>
+          <div class="embed" data-src="posts/2026-01-01-links.html"></div>
         </section>
         <section class="page-view" id="page-contact">
           <div class="eyebrow">Get in touch</div><h1>Contact<span style="color:var(--magenta)">.</span></h1>
           <p class="lede">For questions, ideas, collaborations or just to say hello.</p>
-          <p>Add your preferred contact address here when ready.</p>
+          <ul class="listing">
+<li><a href="https://github.com/X08" target="_blank" rel="noopener">GitHub <small>X08 ↗</small></a></li>
+<li><a href="https://www.instagram.com/x08photo" target="_blank" rel="noopener">Instagram <small>@X08PHOTO ↗</small></a></li>
+</ul>
+<p>Email: x08photo AT exoate DOT com. You might also find me in World of Warcraft or on Discord.</p>
         </section>
         <section class="page-view" id="page-reader">
           <div class="reader-bar"><a id="reader-back" href="#blog">← Blog</a><a id="reader-full" href="#" target="_blank" rel="noopener">Open full page ↗</a></div>
@@ -202,6 +213,7 @@ function showPage(name,updateHash=true){
   if(updateHash&&location.hash!=="#"+name)history.pushState(null,"","#"+name);
 }
 function openInside(path,updateHash=true){
+  if(homeOf(path))return showPage(homeOf(path),updateHash);
   if(!framable(path))return showPage("blog");
   if(section==="about")section=path.startsWith("posts/")?"blog":"projects";
   const back=document.getElementById("reader-back");
@@ -276,6 +288,38 @@ document.getElementById("theme-toggle").addEventListener("click",()=>{
   const dark=!body.classList.contains("dark");setTheme(dark);
   try{localStorage.setItem("theme",dark?"dark":"light")}catch(e){}
 });
+// these pages are shown directly in a section; edit the post file to change them
+const embeds=[...document.querySelectorAll(".embed")];
+const homeOf=path=>embeds.find(el=>el.dataset.src===path)?.closest(".page-view").id.slice(5);
+async function loadEmbed(el){
+  try{
+    const base=new URL(el.dataset.src,location.href);
+    const response=await fetch(base,{cache:"no-cache"});
+    if(!response.ok)throw new Error(response.status);
+    const doc=new DOMParser().parseFromString(await response.text(),"text/html");
+    doc.body.querySelectorAll("h1,script,style").forEach(n=>n.remove());
+    const abs=u=>new URL(u,base).href;
+    doc.body.querySelectorAll("[src]").forEach(n=>n.setAttribute("src",abs(n.getAttribute("src"))));
+    doc.body.querySelectorAll("[srcset]").forEach(n=>n.setAttribute("srcset",n.getAttribute("srcset").split(",").map(part=>{const [u,...size]=part.trim().split(/\s+/);return [abs(u),...size].join(" ")}).join(", ")));
+    doc.body.querySelectorAll("a[href]").forEach(a=>{a.href=abs(a.getAttribute("href"));if(a.origin!==location.origin){a.target="_blank";a.rel="noopener"}});
+    el.replaceChildren(...doc.body.childNodes);
+  }catch(e){
+    const a=document.createElement("a");a.href=el.dataset.src;a.textContent="Could not load this here. Open the page.";
+    el.replaceChildren(a);
+  }
+}
+embeds.forEach(loadEmbed);
+// count once per visit; only the live site adds to the total
+async function countView(){
+  const action=/(^|\.)exoate\.com$/.test(location.hostname)?"hit":"get";
+  try{
+    const response=await fetch("https://abacus.jasoncameron.dev/"+action+"/exoate.com/pageviews",{cache:"no-store"});
+    const {value}=await response.json();
+    if(typeof value!=="number")return;
+    const el=document.getElementById("views");el.textContent=value.toLocaleString("en")+(value===1?" view":" views");el.hidden=false;
+  }catch(e){}
+}
+countView();
 function normalisePost(p){
   if(typeof p==="string")return {url:p,title:p.split("/").pop(),date:""};
   return {url:p.url||p.path||p.file||p.href||"",title:p.title||p.name||"",date:p.date||""};
@@ -294,7 +338,7 @@ async function loadPosts(){
     const response=await fetch("posts.json",{cache:"no-store"});
     if(!response.ok)throw new Error("posts.json returned "+response.status);
     const data=await response.json();
-    const posts=(Array.isArray(data)?data:(data.posts||data.items||[])).map(normalisePost).filter(p=>p.url&&/\.html?($|\?)/i.test(p.url));
+    const posts=(Array.isArray(data)?data:(data.posts||data.items||[])).map(normalisePost).filter(p=>p.url&&/\.html?($|\?)/i.test(p.url)&&!homeOf(p.url));
     posts.sort((a,b)=>b.url.localeCompare(a.url,undefined,{numeric:true}));
     count.textContent=posts.length+(posts.length===1?" entry":" entries");
     list.replaceChildren();
